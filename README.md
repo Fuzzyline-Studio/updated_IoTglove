@@ -38,6 +38,29 @@ TTGO와 Beetle은 반드시 같은 프로필로 빌드하고 설치해야 한다
 `tests/test_release_profiles.py`가 두 파일의 ID·방 목록이 같은지 검사한다. 릴리스
 manifest는 장비의 컴파일 프로필과 다른 `wifi_profile`을 거부한다.
 
+매장 이름과 프로필 대응: 2호점 badland = `store2-badland`, 2호점 city =
+`store2-city`, 3호점 the error = `store3-error`. `store3-error`가 badland 계열
+SSID(`badland_shoot`)와 badland와 같은 서버(`.43`)를 쓰는 것은 실제 매장
+네트워크와 맞는 의도된 설정이다.
+
+## 세 매장 업로드 점검 (2026-12-05, `v1.2.4-dev.31` 기준)
+
+| 항목 | badland | city | the error |
+| --- | :-: | :-: | :-: |
+| TTGO·Beetle 빌드 | 성공 | 성공 | 성공 |
+| 바이너리의 프로필 / 서버 | `store2-badland` / `.43` | `store2-city` / `.44` | `store3-error` / `.43` |
+| `dev-latest` TTGO·Beetle manifest | dev.31 | dev.31 | dev.31 |
+
+- 프로필 단위 테스트 19개가 통과했다. 로컬 `main` = `v1.2.4-dev.31` = `dev-latest`이고,
+  dev.31 Release에는 자산 24개가 모두 올라가 있다.
+- OTA는 dev 채널(`github`, `github_dev`, `github_dev@<tag>`)만 동작한다. 정식
+  release와 `rc-latest`가 아직 없어서 `github_prd`, `github_rc`는 세 매장 모두 실패한다.
+- 프로필별 빌드가 생기기 전 펌웨어(dev.25 이하)는 공용 `manifest-dev.json`(dev.25)을
+  읽으므로 OTA로 dev.31에 올라오지 못한다. 이런 장비는 USB로 다시 설치해야 한다.
+- 문서에 있는 USB ZIP은 dev.28이 마지막이다. dev.31 USB 설치에는 실제 `secrets.h`로
+  매장별 `firmware.factory.bin`을 직접 빌드해야 한다.
+- TTGO 앱 이미지가 OTA 슬롯(1.25 MB)의 90.6%를 쓴다. 남은 공간은 약 120 KB다.
+
 ## 로컬 secrets.h
 
 로컬 빌드는 추적되지 않는 `secrets.h`를 사용한다.

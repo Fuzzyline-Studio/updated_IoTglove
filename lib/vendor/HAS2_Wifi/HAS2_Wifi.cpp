@@ -10,6 +10,7 @@
  */
 
 #include "HAS2_Wifi.h"
+#include "MineResponse.h"
 #include "secrets.h"
 
 static String _activeHost = "http://172.30.1.43";
@@ -451,13 +452,15 @@ bool HAS2_Wifi::Situation(String affected_device_name, String situation, String 
 }
 
 /**
- * @brief 자신의 데이터를 읽음
+ * @brief 자신의 데이터를 읽음. 서버는 응답 전에 shift_machine을 0으로 지우므로,
+ *        실패하면 Loop가 다음 주기에 다시 읽는다.
  *
  */
-void HAS2_Wifi::ReceiveMine()
+bool HAS2_Wifi::ReceiveMine()
 {
   String string_request = server + "?request=" + "ReceiveMine" + "&table=" + "device" + "&mac=" + my_mac;
-  HttpRequest("ReceiveMine", string_request);
+  receiveMinePending = !HttpRequest("ReceiveMine", string_request);
+  return !receiveMinePending;
 }
 
 /**
@@ -469,8 +472,8 @@ void HAS2_Wifi::Loop()
   MaintainWifi();
 
   String string_request = server + "?request=" + "Loop" + "&table=" + "device" + "&mac=" + my_mac;
-  HttpRequest("Loop", string_request);
-  if ((int)shift_machine["shift_machine"] >= 1)
+  bool loop_ok = HttpRequest("Loop", string_request);
+  if ((int)shift_machine["shift_machine"] >= 1 || (loop_ok && receiveMinePending))
   {
     ReceiveMine();
   }
@@ -491,11 +494,13 @@ void HAS2_Wifi::Loop(void (*Func)(void))
   MaintainWifi();
 
   String string_request = server + "?request=" + "Loop" + "&table=" + "device" + "&mac=" + my_mac;
-  HttpRequest("Loop", string_request);
-  if ((int)shift_machine["shift_machine"] >= 1)
+  bool loop_ok = HttpRequest("Loop", string_request);
+  if ((int)shift_machine["shift_machine"] >= 1 || (loop_ok && receiveMinePending))
   {
-    ReceiveMine();
-    Func();
+    if (ReceiveMine())
+    {
+      Func();
+    }
   }
   if ((int)shift_machine["watchdog"] >= 1)
   {
@@ -540,11 +545,7 @@ bool HAS2_Wifi::HttpRequest(String request, String string_request)
       {
         Serial.println(payload);
       }
-      if (request != "Send")
-      {
-        JsonParsing(request, payload);
-      }
-      ok = true;
+      ok = request == "Send" || JsonParsing(request, payload);
     }
     else
     {
@@ -574,8 +575,9 @@ bool HAS2_Wifi::HttpRequest(String request, String string_request)
  *
  * @param request 원하는 명령
  * @param json String 형식의 json 파일
+ * @return ReceiveMine 응답을 버렸을 때만 false
  */
-void HAS2_Wifi::JsonParsing(String request, String json)
+bool HAS2_Wifi::JsonParsing(String request, String json)
 {
   if (request == "Loop")
   {
@@ -588,11 +590,11 @@ void HAS2_Wifi::JsonParsing(String request, String json)
   }
   else if (request == "ReceiveMine")
   {
-    auto error = deserializeJson(my, json);
-    if (error)
+    const char *reason = ApplyMineResponse(my, json);
+    if (reason != nullptr)
     {
-      Serial.print(F("deserializeJson() failed with code "));
-      Serial.println(error.c_str());
+      HAS2DebugPrintf("[WIFI] ReceiveMine dropped: %s (%u bytes)\n", reason, (unsigned)json.length());
+      return false;
     }
   }
   else if (request == "Receive")
@@ -604,6 +606,7 @@ void HAS2_Wifi::JsonParsing(String request, String json)
       Serial.println(error.c_str());
     }
   }
+  return true;
 }
 
 void HAS2_Wifi::FirmwareUpdate(String device_type, String ip_address)

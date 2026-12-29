@@ -10,8 +10,10 @@
 String wifi_name;
 
 bool hacking;
+unsigned long hacking_started_ms = 0;
 int hack_count = 0;
 #define HACK_THRESHOLD 1
+#define HACK_RELEASE_MS 5000 // 서버가 taken을 거절했다고 보는 시간. 서버의 taken 중복 차단 시간(5초)과 맞춘다
 #define REVIVAL_HELP_THRESHOLD 1
 bool revival;
 bool motor_on;

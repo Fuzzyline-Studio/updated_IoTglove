@@ -33,7 +33,18 @@ void WifiTimerFunc()
   // hacking 중에는 매초 강제 폴링하여 life_chip 변화를 빠르게 감지한다.
   if (hacking)
   {
-    has2wifi.ReceiveMine();
-    DataChange();
+    if (has2wifi.ReceiveMine())
+    {
+      DataChange();
+      // 서버는 taken을 거절해도 200으로 응답한다. 서버 값을 읽었는데도 생명이 그대로면
+      // 거절된 것이므로 풀어 준다. 풀지 않으면 이 생존자는 계속 뺏기지 않는다.
+      if (hacking && millis() - hacking_started_ms >= HACK_RELEASE_MS)
+      {
+        DebugPrintln("[IR] taken not applied, release hacking");
+        hacking = false;
+        hack_count = 0;
+        StopPendingRevivalVibration();
+      }
+    }
   }
 }

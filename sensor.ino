@@ -338,6 +338,7 @@ void IrReceive()
           {
             hack_count = 0;
             hacking = true;
+            hacking_started_ms = millis();
             if (IsFinalLifeTaken())
             {
               StartPendingRevivalVibration();

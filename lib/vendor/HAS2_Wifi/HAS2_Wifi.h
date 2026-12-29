@@ -59,12 +59,13 @@ private:
     unsigned long lastWifiScanMs;
     bool wifiCandidatesInitialized;
     bool roamingEnabled = true;        // 기본 ON. SetRoamingEnabled(false)로 끄면 스캔/로밍 없이 setAutoReconnect에 맡김
+    bool receiveMinePending = false;   // 마지막 ReceiveMine이 실패해 Loop에서 다시 읽어야 함
     unsigned long lastConnectedMs = 0; // roaming OFF 워치독용. 마지막으로 연결돼 있던 시각
 
     friend class HTTPUpdate;
 
     bool HttpRequest(String request, String string_request);
-    void JsonParsing(String request, String json);
+    bool JsonParsing(String request, String json);
     void EnsureWifiCandidatesInitialized();
     void ScanBadlandNetworks(bool force = false);
     bool TryConnect(const char *new_ssid, const char *new_password, unsigned long timeoutMs = 3000);
@@ -88,7 +89,7 @@ public:
     void Connect(String theme);
     void Receive(String device_name);
     void ReceiveMP3(String device_name, int value);
-    void ReceiveMine();
+    bool ReceiveMine(); // 내 데이터를 정상으로 반영했으면 true
     void Send(String device_name, String column, String value);
     bool Situation(String affected_device_name, String situation, String key_device = "");
     void Loop();
